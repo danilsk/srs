@@ -1,6 +1,7 @@
 import { html, useState, useEffect, useSync, HOTKEYS, Q } from '../ui.js';
 import { store } from '../store.js';
 import { db } from '../db.js';
+import { forgetAllSentences } from '../audio.js';
 import { prefs, DEFAULTS } from '../prefs.js';
 import { testKey } from '../llm.js';
 import { fmtRel, fmtTime, download, bus } from '../util.js';
@@ -36,7 +37,7 @@ export function Settings() {
   };
   const wipe = async () => {
     if (prompt('Type WIPE to delete all local data (Drive is untouched):') !== 'WIPE') return;
-    await db.wipe(); localStorage.removeItem('srs.gToken'); location.reload();
+    await db.wipe(); await forgetAllSentences(); localStorage.removeItem('srs.gToken'); location.reload();
   };
 
   const label = {

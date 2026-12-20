@@ -103,7 +103,9 @@ main.wide{max-width:1600px}
 .senses.first{margin-top:0}
 .senses li{display:grid;gap:6px;font-size:var(--text-body);min-width:0}
 .ex+.ex{margin-top:.75em}
-.ex.say{cursor:pointer;transition:opacity .15s}
+.ex.say{cursor:pointer;transition:opacity .15s;background:linear-gradient(var(--muted),var(--muted)) no-repeat 0 100%/0 2px}
+.ex.say.holding{background-size:100% 2px;transition:background-size var(--hold) linear}
+@media (hover:none){.ex.say{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 .ex.busy{opacity:.5}
 .senses .sf .lbl{color:var(--muted);font-size:var(--text-label);margin-right:8px}
 .fields{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px 16px;font-size:var(--text-body)}

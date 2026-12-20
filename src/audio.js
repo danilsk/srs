@@ -1,10 +1,12 @@
 import { sync } from './drive.js';
 import { generateAudio } from './llm.js';
+import { prefs } from './prefs.js';
 import { pcmToWav } from './util.js';
 
 const urls = new Map();
 const said = new Map();
 const SAID_MAX = 60;
+const SAVED = 'srs-said', SAVED_MAX = 500;
 let el = null, unlocked = false, seq = 0;
 
 export function urlFor(key, blob) {
@@ -45,12 +47,45 @@ export function playBlob(blob) {
   setTimeout(() => URL.revokeObjectURL(url), 60e3);
 }
 
+const sayKey = (deck, text) => [prefs.get('ttsModel'), deck.targetLang, deck.tts?.voice, deck.tts?.instructions, text].join('\n');
+const savedBox = () => (globalThis.caches ? caches.open(SAVED).catch(() => null) : null);
+
+async function savedUrl(k) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k));
+  return new URL('said/' + [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join(''), location.origin).href;
+}
+
+async function savedOrNew(deck, text, k) {
+  const box = await savedBox();
+  const url = box && await savedUrl(k);
+  const hit = box && await box.match(url);
+  if (hit) return hit.blob();
+  const blob = await generateAudio(deck, text);
+  if (box) {
+    box.put(url, new Response(blob)).then(async () => {
+      const keys = await box.keys();
+      for (const r of keys.slice(0, Math.max(0, keys.length - SAVED_MAX))) await box.delete(r);
+    }).catch(console.warn);
+  }
+  return blob;
+}
+
+export const forgetAllSentences = () => globalThis.caches?.delete(SAVED);
+
+export async function forgetSentence(deck, text) {
+  const k = sayKey(deck, text);
+  said.get(k)?.then(URL.revokeObjectURL, () => {});
+  said.delete(k);
+  const box = await savedBox();
+  if (box) await box.delete(await savedUrl(k));
+}
+
 export async function say(deck, text) {
   const n = ++seq;
   unlock();
-  const k = [deck.targetLang, deck.tts?.voice, deck.tts?.instructions, text].join('\n');
+  const k = sayKey(deck, text);
   if (!said.has(k)) {
-    const p = generateAudio(deck, text).then((blob) => URL.createObjectURL(blob));
+    const p = savedOrNew(deck, text, k).then((blob) => URL.createObjectURL(blob));
     said.set(k, p);
     p.catch(() => said.delete(k));
     if (said.size > SAID_MAX) {

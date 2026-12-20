@@ -5,7 +5,7 @@ import { store } from './store.js';
 import { sync } from './drive.js';
 import { bus, sanitize, isMac } from './util.js';
 import { lastStep, stepLabel } from './schedule.js';
-import { playCard, playBlob, say } from './audio.js';
+import { playCard, playBlob, say, forgetSentence } from './audio.js';
 import { prefs } from './prefs.js';
 
 export { html, useState, useEffect, useRef, useMemo, useCallback };
@@ -102,16 +102,39 @@ export function HtmlField({ value, onInput, placeholder = 'empty · click to edi
 
 const firstLine = (s) => new DOMParser().parseFromString(s.split(/<br\s*\/?>/i)[0], 'text/html').body.textContent.trim();
 
+const HOLD_MS = 5000;
+
 function Example({ deck, html: s }) {
   const [busy, setBusy] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const timer = useRef(null), redone = useRef(false);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const text = prefs.get('orKey') && firstLine(s);
-  const onClick = async (e) => {
-    e.stopPropagation();
-    if (busy) return;
+  const run = async (fn) => {
     setBusy(true);
-    try { await say(deck, text); } catch (err) { bus.error(err); } finally { setBusy(false); }
+    try { await fn(); } catch (err) { bus.error(err); } finally { setBusy(false); }
   };
-  return html`<div class=${'ex' + (text ? ' say' : '') + (busy ? ' busy' : '')} onClick=${text ? onClick : null} title=${text ? 'tap to pronounce' : null}>
+  const onClick = (e) => {
+    e.stopPropagation();
+    if (redone.current) { redone.current = false; return; }
+    if (!busy) run(() => say(deck, text));
+  };
+  const startHold = (e) => {
+    redone.current = false;
+    if (busy || e.button !== 0) return;
+    setHolding(true);
+    timer.current = setTimeout(() => {
+      setHolding(false);
+      redone.current = true;
+      run(async () => { await forgetSentence(deck, text); await say(deck, text); });
+    }, HOLD_MS);
+  };
+  const stopHold = () => { clearTimeout(timer.current); setHolding(false); };
+  const on = text ? {
+    onClick, onPointerDown: startHold, onPointerUp: stopHold, onPointerLeave: stopHold, onPointerCancel: stopHold,
+    onContextMenu: (e) => e.preventDefault(), style: `--hold:${HOLD_MS}ms`, title: 'tap to pronounce · hold 5 s to redo',
+  } : {};
+  return html`<div class=${'ex' + (text ? ' say' : '') + (busy ? ' busy' : '') + (holding ? ' holding' : '')} ...${on}>
     <${Html} tag="span" html=${s} /></div>`;
 }
 
