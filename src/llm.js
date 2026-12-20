@@ -54,6 +54,7 @@ function systemPrompt(deck, front) {
     'Choose distinct, common meanings useful to a learner; the maximum sense count is a ceiling, not a quota. Do not pad the card with rare meanings or split equivalent translations into separate senses.',
     `Every field holds only what its description says. ${deck.nativeLang} text goes only into translation and into fields whose description asks for it; never append a translation to another field.`,
     'Before responding, check each sense: the example count matches the rule above, every example and synonym belongs to that sense, and no field contains filler or stray separators.',
+    'Then reread every descriptive field and cut what a learner would guess on their own, such as the part of speech or regular forms, and any question or self-correction. An empty field is better than filler.',
   ];
   return tpl + '\n\n' + lines.join('\n');
 }
