@@ -1,7 +1,7 @@
 import { uid } from './util.js';
 
 export const DEFAULTS = {
-  textModel: 'google/gemini-3.8-flash',
+  textModel: 'google/gemini-helium',
   textEffort: 'low',
   ttsModel: 'google/gemini-3.8-flash-tts',
   orKey: '',
