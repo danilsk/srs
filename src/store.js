@@ -22,11 +22,17 @@ Give distinct senses most common first. Keep each translation in {{native}} conc
 Grammar notes should cover only non-obvious facts worth learning, with explanations in {{native}} and word forms in {{target}}. Omit information already clear from the dictionary form, including gender clear from an article, and predictable inflections or regular conjugations. Include useful irregular forms and relevant exceptions in gender, noun class, article usage, inflection, or syntax. If an article obscures the noun's gender, explain it with short contrasting forms. Apply only categories that exist in {{target}}. Return an empty grammar string if nothing is notable.
 Put each tense or form group on its own line using HTML <br>, with a short label in {{native}}; keep forms within that group comma-separated. Use minimal HTML in descriptive fields; translations and front_suggestion are plain text.`;
 
-const OLD_GRAMMAR_HINT = 'gender, plural, irregular forms, register; empty string if nothing notable';
-const GRAMMAR_HINT = 'Only non-obvious grammar or register worth learning; explanations in the native language, forms in the target language. Omit gender obvious from the article, predictable plurals, and regular conjugations. Include useful irregular forms and exceptional gender/article usage. Each tense or form group on a separate line using <br>, with a short label and comma-separated forms within the group. Empty string if nothing notable.';
+const OLD_GRAMMAR_HINTS = [
+  'gender, plural, irregular forms, register; empty string if nothing notable',
+  'Only non-obvious grammar or register worth learning; explanations in the native language, forms in the target language. Omit gender obvious from the article, predictable plurals, and regular conjugations. Include useful irregular forms and exceptional gender/article usage. Each tense or form group on a separate line using <br>, with a short label and comma-separated forms within the group. Empty string if nothing notable.',
+];
+const GRAMMAR_HINT = 'Only non-obvious grammar or register worth learning; explanations in the native language, forms in the target language. Omit gender obvious from the article, predictable plurals, and regular conjugations. Include useful irregular forms and exceptional gender/article usage. Never state what a learner would guess anyway: part of speech, "regular verb", regular agreement or conjugation, regular plurals or case endings, or gender predictable from the article or ending. Prepositions or cases the word requires are worth noting. Each tense or form group on a separate line using <br>, with a short label and comma-separated forms within the group. Empty string if nothing notable.';
 
-export const synonymsHint = (targetLang) => `1-3 ${targetLang} synonyms for this sense, separated by " · " — ${targetLang} words only, no translations`;
-const OLD_SYNONYMS_HINT = /^1-3 synonyms in .+ for this sense, separated by " · "$/;
+export const synonymsHint = (targetLang) => `up to 3 ${targetLang} words or phrases that can replace the entry in this sense, separated by " · " — ${targetLang} only, no translations. Not broader categories (footwear for shoe), kinds or members (ewe for sheep), related words, names, dialect words, or other forms or aspect of the entry itself. Empty string if no true synonym exists, which is normal for concrete nouns`;
+const OLD_SYNONYMS_HINTS = [
+  /^1-3 synonyms in .+ for this sense, separated by " · "$/,
+  /^1-3 .+ synonyms for this sense, separated by " · " — .+ words only, no translations$/,
+];
 
 export function newDeck(name, targetLang, nativeLang) {
   const t = now();
@@ -79,9 +85,10 @@ export function normDeck(d = {}) {
     id: strOr(d.id, base.id),
     name: base.name, targetLang: base.targetLang, nativeLang: base.nativeLang,
     steps: steps.length ? steps : base.steps,
-    senseFields: fields(d.senseFields, base.senseFields),
+    senseFields: fields(d.senseFields, base.senseFields).map((f) =>
+      OLD_SYNONYMS_HINTS.some((re) => re.test(f.hint)) ? { ...f, hint: synonymsHint(base.targetLang) } : f),
     cardFields: fields(d.cardFields, base.cardFields).map((f) =>
-      f.key === 'grammar' && f.hint === OLD_GRAMMAR_HINT ? { ...f, hint: GRAMMAR_HINT } : f),
+      f.key === 'grammar' && OLD_GRAMMAR_HINTS.includes(f.hint) ? { ...f, hint: GRAMMAR_HINT } : f),
     tts: { ...base.tts, ...(isObj(d.tts) ? d.tts : null) },
     day: isObj(d.day) && d.day.date ? d.day : base.day,
     prompt: [OLD_DEFAULT_PROMPT, SPANISH_DEFAULT_PROMPT].includes(d.prompt) ? DEFAULT_PROMPT : strOr(d.prompt, base.prompt),
@@ -132,10 +139,10 @@ export const store = {
     this.deleted = new Set(await db.meta.get('deleted', []));
     for (const d of this.decks) {
       const saved = savedDecks.find((s) => s.id === d.id);
-      const defaultsChanged = saved?.prompt !== d.prompt || JSON.stringify(saved?.cardFields) !== JSON.stringify(d.cardFields);
-      const f = d.senseFields.find((f) => OLD_SYNONYMS_HINT.test(f.hint));
-      if (f) f.hint = synonymsHint(d.targetLang);
-      if (f || defaultsChanged) await this.saveDeck(d, { silent: true });
+      const defaultsChanged = saved?.prompt !== d.prompt
+        || JSON.stringify(saved?.senseFields) !== JSON.stringify(d.senseFields)
+        || JSON.stringify(saved?.cardFields) !== JSON.stringify(d.cardFields);
+      if (defaultsChanged) await this.saveDeck(d, { silent: true });
     }
     this.ready = true;
     emit();
