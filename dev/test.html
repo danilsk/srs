@@ -232,10 +232,10 @@ try {
   P.set('orKey', 'test');
   render(null, box); render(html`<${CardBody} deck=${deck} card=${c} side="front" />`, box); await sleep(30);
   const sent = [], realFetch2 = window.fetch;
-  window.fetch = async (url, o) => { sent.push(JSON.parse(o.body).input); return new Response(new Uint8Array([0, 0, 0, 0]), { headers: { 'content-type': 'audio/pcm' } }); };
+  window.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return new Response(new Uint8Array([0, 0, 0, 0]), { headers: { 'content-type': 'audio/pcm' } }); };
   const says = box.querySelectorAll('.ex.say');
   click(says[1]); await sleep(100);
-  ok(says.length === 2 && sent.length === 1 && sent[0].includes('Language: German') && sent[0].endsWith('TRANSCRIPT\nGelassenheit ist eine Tugend.'), 'pronounce reads only the first line, with the language: ' + JSON.stringify(sent[0]?.slice(-80)));
+  ok(says.length === 2 && sent.length === 1 && sent[0].input === 'Gelassenheit ist eine Tugend.' && sent[0].instructions.includes('Language: German'), 'pronounce reads only the first line; the language goes in instructions: ' + JSON.stringify(sent[0]));
   click(says[1]); await sleep(100);
   ok(sent.length === 1, 'pronounce reuses the audio on a second tap');
   window.fetch = realFetch2; P.set('orKey', ''); render(null, box); box.remove();

@@ -44,7 +44,7 @@ export function newDeck(name, targetLang, nativeLang) {
       { key: 'grammar', label: 'Grammar', hint: GRAMMAR_HINT },
     ],
     prompt: DEFAULT_PROMPT,
-    tts: { voice: 'Iapetus', instructions: `Speak as a native ${targetLang} speaker, reading standard ${targetLang} naturally and clearly. Read only the text below, exactly once, without a preamble, translation, or commentary.` },
+    tts: { voice: 'Iapetus', instructions: `Speak as a native ${targetLang} speaker, reading standard ${targetLang} naturally and clearly.` },
     audioFor: 'front',
     day: { date: todayKey(t), count: 0 },
     created: t, updated: t,

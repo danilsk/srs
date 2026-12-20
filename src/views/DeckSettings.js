@@ -111,7 +111,7 @@ export function DeckSettings({ deck, onAdd }) {
       <div class="f"><label>TTS voice</label><input list="voices" value=${d.tts.voice} onInput=${(e) => upTts({ voice: e.target.value })} />
         <datalist id="voices">${VOICES.map((v) => html`<option key=${v} value=${v} />`)}</datalist></div>
     </div>
-    <div class="f"><label>TTS instructions · placed before the word; accent and style go here</label>
+    <div class="f"><label>TTS instructions · accent and style; never read aloud</label>
       <textarea style="min-height:70px" value=${d.tts.instructions} onInput=${(e) => upTts({ instructions: e.target.value })} /></div>
 
     <hr />

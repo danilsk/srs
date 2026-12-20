@@ -91,24 +91,17 @@ export async function generateCard(deck, front, signal) {
   return normalize(deck, front, parseContent(data.choices?.[0]?.message?.content));
 }
 
-const READ_ONLY = 'Read only the text below, exactly once, without a preamble, translation, or commentary.';
-
-// A bare directive line makes Gemini return empty audio; the read-only sentence is what keeps it speaking.
-function ttsGuidance(deck) {
-  const instr = deck.tts?.instructions?.trim() || '';
-  return /read only/i.test(instr) ? instr : [instr, READ_ONLY].filter(Boolean).join('\n');
-}
-
 async function tts(deck, text, signal) {
   const key = prefs.get('orKey');
   if (!key) throw new Error('OpenRouter key is not set (settings)');
+  const style = [deck.targetLang && `Language: ${deck.targetLang}.`, deck.tts?.instructions?.trim()].filter(Boolean).join(' ');
   const r = await fetch('https://openrouter.ai/api/v1/audio/speech', {
     method: 'POST', signal,
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'X-Title': 'srs' },
-    // Without these headers Gemini 3.8 reads the style notes aloud.
+    // Gemini 3.8 speaks everything in input, so the style must go in instructions.
     body: JSON.stringify({
       model: prefs.get('ttsModel'), voice: deck.tts?.voice || 'Iapetus',
-      input: `# AUDIO PROFILE: Language tutor\n\n### DIRECTOR'S NOTES\n${deck.targetLang ? `Language: ${deck.targetLang}\n` : ''}Style: ${ttsGuidance(deck)}\n\n#### TRANSCRIPT\n${text}`,
+      input: text, ...(style && { instructions: style }),
       response_format: 'pcm',
     }),
   });
