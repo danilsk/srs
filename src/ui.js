@@ -102,7 +102,7 @@ export function HtmlField({ value, onInput, placeholder = 'empty · click to edi
 
 const firstLine = (s) => new DOMParser().parseFromString(s.split(/<br\s*\/?>/i)[0], 'text/html').body.textContent.trim();
 
-const HOLD_MS = 5000;
+const HOLD_MS = 2000;
 
 function Example({ deck, html: s }) {
   const [busy, setBusy] = useState(false);
@@ -132,7 +132,7 @@ function Example({ deck, html: s }) {
   const stopHold = () => { clearTimeout(timer.current); setHolding(false); };
   const on = text ? {
     onClick, onPointerDown: startHold, onPointerUp: stopHold, onPointerLeave: stopHold, onPointerCancel: stopHold,
-    onContextMenu: (e) => e.preventDefault(), style: `--hold:${HOLD_MS}ms`, title: 'tap to pronounce · hold 5 s to redo',
+    onContextMenu: (e) => e.preventDefault(), style: `--hold:${HOLD_MS}ms`, title: `tap to pronounce · hold ${HOLD_MS / 1000} s to redo`,
   } : {};
   return html`<div class=${'ex' + (text ? ' say' : '') + (busy ? ' busy' : '') + (holding ? ' holding' : '')} ...${on}>
     <${Html} tag="span" html=${s} /></div>`;
